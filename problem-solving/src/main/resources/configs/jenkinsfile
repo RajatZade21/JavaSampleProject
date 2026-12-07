@@ -1,0 +1,149 @@
+
+pipeline {
+
+    agent any
+
+    tools {
+        jdk 'JDK17'
+        maven 'Maven3'
+    }
+
+    environment {
+        GCP_PROJECT = 'my-gcp-project'
+        GCP_REGION  = 'asia-south1'
+        GAR_REPO    = 'springboot-repo'
+
+        IMAGE_NAME  = 'market-data-service'
+        GKE_CLUSTER = 'my-gke-cluster'
+        GKE_ZONE    = 'asia-south1'
+
+        NAMESPACE   = 'dev'
+        DEPLOYMENT  = 'market-data-deployment'
+        CONTAINER   = 'market-data-container'
+
+        IMAGE_TAG   = "${BUILD_NUMBER}"
+        IMAGE_URL   = "${GCP_REGION}-docker.pkg.dev/${GCP_PROJECT}/${GAR_REPO}/${IMAGE_NAME}:${BUILD_NUMBER}"
+    }
+
+    stages {
+
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Build') {
+            steps {
+                sh 'mvn clean compile'
+            }
+        }
+
+        stage('Unit Tests') {
+            steps {
+                sh 'mvn test'
+            }
+            post {
+                always {
+                    junit 'target/surefire-reports/*.xml'
+                }
+            }
+        }
+
+        stage('Package') {
+            steps {
+                sh 'mvn package -DskipTests'
+            }
+        }
+
+        stage('SonarQube Analysis') {
+            steps {
+                withSonarQubeEnv('SonarQube') {
+                    sh '''
+                        mvn sonar:sonar \
+                          -Dsonar.projectKey=market-data-service
+                    '''
+                }
+            }
+        }
+
+        stage('Docker Build') {
+            steps {
+                sh """
+                    docker build \
+                      -t ${IMAGE_URL} .
+                """
+            }
+        }
+
+        stage('Authenticate GCP') {
+            steps {
+                withCredentials([
+                    file(
+                        credentialsId: 'gcp-service-account',
+                        variable: 'GCP_KEY'
+                    )
+                ]) {
+                    sh '''
+                        gcloud auth activate-service-account \
+                          --key-file="$GCP_KEY"
+
+                        gcloud config set project $GCP_PROJECT
+
+                        gcloud auth configure-docker \
+                          asia-south1-docker.pkg.dev --quiet
+                    '''
+                }
+            }
+        }
+
+        stage('Push Docker Image') {
+            steps {
+                sh """
+                    docker push ${IMAGE_URL}
+                """
+            }
+        }
+
+        stage('Configure GKE') {
+            steps {
+                sh """
+                    gcloud container clusters get-credentials \
+                      ${GKE_CLUSTER} \
+                      --region ${GKE_ZONE} \
+                      --project ${GCP_PROJECT}
+                """
+            }
+        }
+
+        stage('Deploy to GKE') {
+            steps {
+                sh """
+                    kubectl set image deployment/${DEPLOYMENT} \
+                      ${CONTAINER}=${IMAGE_URL} \
+                      -n ${NAMESPACE}
+
+                    kubectl rollout status \
+                      deployment/${DEPLOYMENT} \
+                      -n ${NAMESPACE} \
+                      --timeout=180s
+                """
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'CI/CD pipeline completed successfully!'
+        }
+
+        failure {
+            echo 'CI/CD pipeline failed. Check Jenkins logs.'
+        }
+
+        always {
+            sh 'docker image prune -f || true'
+            cleanWs()
+        }
+    }
+}

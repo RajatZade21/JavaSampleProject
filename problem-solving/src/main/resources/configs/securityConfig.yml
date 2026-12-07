@@ -29,3 +29,4 @@ server:
 
 
 //Important: For local HTTP development, set secure: false. In production, use HTTPS and secure: true.
+//SameSite=None,Strict,Lax - Strict(Only allow same-site), Lax(same-site allowed, cross-site only get allowed), None(allows both same-site and cross-site)

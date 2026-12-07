@@ -35,4 +35,10 @@ public class TransactionExample2 {
         repository.save(user);
         throw new RuntimeException("Something failed");
     }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void createUser3(User user) {
+        repository.save(user);
+        throw new RuntimeException("Something failed");
+    }
 }

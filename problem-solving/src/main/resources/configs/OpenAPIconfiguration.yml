@@ -1,0 +1,100 @@
+
+swagger: "2.0"
+
+info:
+  title: ecommerce-api
+  description: Ecommerce API Gateway
+  version: "1.0.0"
+
+schemes:
+  - https
+
+produces:
+  - application/json
+
+paths:
+  /users/{userId}:
+    get:
+      summary: Get user details
+      operationId: getUser
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          type: string
+      responses:
+        "200":
+          description: User details
+        "404":
+          description: User not found
+      x-google-backend:
+        address: https://user-service-url/api/users/{userId}
+        path_translation: APPEND_PATH_TO_ADDRESS
+
+  /orders/{orderId}:
+    get:
+      summary: Get order details
+      operationId: getOrder
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          type: string
+      responses:
+        "200":
+          description: Order details
+      x-google-backend:
+        address: https://order-service-url/api/orders/{orderId}
+        path_translation: APPEND_PATH_TO_ADDRESS
+
+  /payments:
+    post:
+      summary: Create payment
+      operationId: createPayment
+      consumes:
+        - application/json
+      parameters:
+        - name: body
+          in: body
+          required: true
+          schema:
+            type: object
+      responses:
+        "201":
+          description: Payment created
+      x-google-backend:
+        address: https://payment-service-url/api/payments
+
+securityDefinitions:
+  keycloak_auth:
+    type: oauth2
+    flow: implicit
+    authorizationUrl: ""
+    scopes: {}
+    x-google-issuer: "https://keycloak.example.com/realms/myrealm"
+    x-google-jwks_uri: "https://keycloak.example.com/realms/myrealm/protocol/openid-connect/certs"
+    x-google-audiences: "my-angular-client"
+
+security:
+  - keycloak_auth: []
+
+
+
+
+Typical deployment commands:
+
+  # Create API
+  gcloud api-gateway apis create ecommerce-api
+
+  # Create API configuration
+  gcloud api-gateway api-configs create ecommerce-config \
+  --api=ecommerce-api \
+  --openapi-spec=openapi.yaml \
+  --project=YOUR_PROJECT_ID \
+  --backend-auth-service-account=API_GATEWAY_SA
+
+  # Create gateway
+  gcloud api-gateway gateways create ecommerce-gateway \
+  --api=ecommerce-api \
+  --api-config=ecommerce-config \
+  --location=asia-south1

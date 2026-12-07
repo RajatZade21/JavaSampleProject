@@ -1,0 +1,16 @@
+
+select
+    UPPER(first_name) as up_name
+    LOWER(first_name) as lo_name
+    RTTRIM(first_name) as right_trimmed
+    LTTRIM(first_name) as left_trimmed
+
+    LENGTH(first_name || last_name) as name_length
+    SUBSTRING(first_name,1,4) as first_four
+
+    COUNT(*) as total_count
+    SUM(salary) as total_salary
+    AVG(salary) as avg_salary
+    MAX(salary) as max_salary
+    MIN(salary) as min_salary
+from employees

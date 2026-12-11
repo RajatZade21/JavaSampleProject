@@ -1,4 +1,4 @@
-package streamapis;
+package collections.streamapis;
 
 import common.layer.models.Employee;
 import services.DummyDataService;

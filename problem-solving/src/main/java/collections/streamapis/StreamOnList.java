@@ -1,4 +1,4 @@
-package streamapis;
+package collections.streamapis;
 
 import common.layer.models.Department;
 import common.layer.models.Employee;
@@ -196,6 +196,19 @@ public class StreamOnList {
                 .stream(givenStr)
                 .reduce((x,y) -> x.length() > y.length() ? x : y)
                 .get();
+
+
+        String[] words = {"listen","silent","enlist","rat","tar","god","dog"};
+        Collection<List<String>> result = Arrays.stream(words)
+                .collect(
+                        Collectors.groupingBy(
+                                str1 -> {
+                                    char[] ch = str1.toCharArray();
+                                    Arrays.sort(ch);
+                                    return new String(ch);
+                                })
+                )
+                .values();
 
     }
 }

@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.stereotype.Repository;
 import org.springframework.web.bind.annotation.RequestBody;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -14,4 +15,9 @@ public interface UserRepository extends JpaRepository<User,Long> {
 
     @Lock(LockModeType.NONE)
     Optional<User> findById(Long id);
+
+    @Override
+    @Lock(LockModeType.READ)
+    List<User> findAllById(Iterable<Long> longs);
+
 }
